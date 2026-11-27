@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciar Tutores - Clínica Veterinária</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; }
+        header { background: #2c3e50; color: #fff; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 15px; }
+        .container { max-width: 950px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #2c3e50; }
+        .grid-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 15px; }
+        input { padding: 9px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        button { padding: 9px 16px; border: none; border-radius: 4px; cursor: pointer; color: #fff; font-weight: bold; }
+        .btn-salvar { background: #27ae60; }
+        .btn-buscar { background: #2980b9; }
+        .btn-editar { background: #f39c12; }
+        .btn-excluir { background: #e74c3c; }
+        .btn-cancelar { background: #7f8c8d; display: none; }
+        .busca-box { display: flex; gap: 10px; margin: 20px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #ecf0f1; }
+    </style>
+</head>
+<body>
+    <header>
+        <strong>Gerenciamento de Tutores</strong>
+        <div>
+            <a href="/principal.html">Voltar ao Início</a>
+            <a href="/logout">Sair</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <h2 id="tituloForm">Cadastrar Novo Tutor</h2>
+        <form id="formTutor">
+            <input type="hidden" id="id_tutor">
+            <div class="grid-form">
+                <input type="text" id="nome" placeholder="Nome completo do tutor" required>
+                <input type="text" id="cpf" placeholder="CPF (apenas números)" required>
+                <input type="text" id="telefone" placeholder="Telefone (ex: (27) 99999-9999)" required>
+                <input type="email" id="email" placeholder="E-mail" required>
+                <input type="password" id="senha" placeholder="Senha do tutor" required>
+            </div>
+            <button type="submit" class="btn-salvar">Salvar Tutor</button>
+            <button type="button" id="btnCancelar" class="btn-cancelar" onclick="cancelarEdicao()">Cancelar Edição</button>
+        </form>
+
+        <hr style="margin: 25px 0;">
+
+        <h2>Tutores Cadastrados</h2>
+        <div class="busca-box">
+            <input type="text" id="campoBusca" placeholder="Buscar por nome, e-mail ou telefone...">
+            <button type="button" class="btn-buscar" onclick="carregarTutores()">Buscar</button>
+            <button type="button" style="background:#95a5a6;" onclick="limparBusca()">Limpar</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>CPF (Criptografado)</th>
+                    <th>Telefone</th>
+                    <th>E-mail</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaTutores"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function carregarTutores() {
+            const termo = document.getElementById('campoBusca').value;
+            const res = await fetch('/api/tutores?busca=' + encodeURIComponent(termo));
+            if (!res.ok) return window.location.href = '/login.html';
+            const tutores = await res.json();
+
+            const tbody = document.getElementById('tabelaTutores');
+            tbody.innerHTML = '';
+            tutores.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${t.id_tutor}</td>
+                        <td>${t.nome}</td>
+                        <td title="${t.cpf}">${t.cpf.substring(0, 14)}...</td>
+                        <td>${t.telefone}</td>
+                        <td>${t.email}</td>
+                        <td>
+                            <button class="btn-editar" onclick='prepararEdicao(${JSON.stringify(t)})'>Editar</button>
+                            <button class="btn-excluir" onclick="excluirTutor(${t.id_tutor})">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function limparBusca() {
+            document.getElementById('campoBusca').value = '';
+            carregarTutores();
+        }
+
+        function prepararEdicao(tutor) {
+            document.getElementById('tituloForm').textContent = 'Editar Tutor #' + tutor.id_tutor;
+            document.getElementById('id_tutor').value = tutor.id_tutor;
+            document.getElementById('nome').value = tutor.nome;
+            document.getElementById('telefone').value = tutor.telefone;
+            document.getElementById('email').value = tutor.email;
+            document.getElementById('cpf').value = '';
+            document.getElementById('cpf').placeholder = 'Novo CPF (deixe vazio para manter o atual)';
+            document.getElementById('cpf').required = false;
+            document.getElementById('senha').value = '';
+            document.getElementById('senha').placeholder = 'Nova senha (deixe vazio para manter)';
+            document.getElementById('senha').required = false;
+            document.getElementById('btnCancelar').style.display = 'inline-block';
+        }
+
+        function cancelarEdicao() {
+            document.getElementById('tituloForm').textContent = 'Cadastrar Novo Tutor';
+            document.getElementById('formTutor').reset();
+            document.getElementById('id_tutor').value = '';
+            document.getElementById('cpf').placeholder = 'CPF (apenas números)';
+            document.getElementById('cpf').required = true;
+            document.getElementById('senha').placeholder = 'Senha do tutor';
+            document.getElementById('senha').required = true;
+            document.getElementById('btnCancelar').style.display = 'none';
+        }
+
+        document.getElementById('formTutor').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('id_tutor').value;
+            const dados = {
+                nome: document.getElementById('nome').value,
+                cpf: document.getElementById('cpf').value,
+                telefone: document.getElementById('telefone').value,
+                email: document.getElementById('email').value,
+                senha: document.getElementById('senha').value
+            };
+
+            const url = id ? `/api/tutores/${id}` : '/api/tutores';
+            const method = id ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (res.ok) {
+                cancelarEdicao();
+                carregarTutores();
+            } else {
+                alert('Erro ao salvar tutor.');
+            }
+        });
+
+        async function excluirTutor(id) {
+            if (!confirm('Deseja realmente excluir este tutor?')) return;
+            const res = await fetch(`/api/tutores/${id}`, { method: 'DELETE' });
+            if (res.ok) carregarTutores();
+        }
+
+        carregarTutores();
+    </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciar Pets - Clínica Veterinária</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; }
+        header { background: #2c3e50; color: #fff; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 15px; }
+        .container { max-width: 850px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #2c3e50; }
+        .grid-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 15px; }
+        input, select { padding: 9px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        button { padding: 10px 18px; border: none; border-radius: 4px; cursor: pointer; color: #fff; background: #27ae60; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #ecf0f1; }
+    </style>
+</head>
+<body>
+    <header>
+        <strong>Gerenciamento de Pets</strong>
+        <div>
+            <a href="/principal.html">Voltar ao Início</a>
+            <a href="/logout">Sair</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <h2>Cadastrar Novo Pet</h2>
+        <form id="formPet">
+            <div class="grid-form">
+                <input type="text" id="nome" placeholder="Nome do Pet" required>
+                <input type="text" id="especie" placeholder="Espécie (ex: Cachorro, Gato)" required>
+                <input type="text" id="raca" placeholder="Raça" required>
+                <input type="number" id="idade" placeholder="Idade (anos)" min="0" required>
+                <select id="id_tutor" required>
+                    <option value="">Selecione o Tutor responsável...</option>
+                </select>
+            </div>
+            <button type="submit">Cadastrar Pet</button>
+        </form>
+
+        <hr style="margin: 25px 0;">
+
+        <h2>Pets Cadastrados</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome do Pet</th>
+                    <th>Espécie</th>
+                    <th>Raça</th>
+                    <th>Idade</th>
+                    <th>Tutor Responsável</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaPets"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function carregarTutoresSelect() {
+            const res = await fetch('/api/tutores');
+            if (!res.ok) return window.location.href = '/login.html';
+            const tutores = await res.json();
+            const select = document.getElementById('id_tutor');
+            tutores.forEach(t => {
+                select.innerHTML += `<option value="${t.id_tutor}">${t.nome} (${t.email})</option>`;
+            });
+        }
+
+        async function carregarPets() {
+            const res = await fetch('/api/pets');
+            if (!res.ok) return window.location.href = '/login.html';
+            const pets = await res.json();
+            const tbody = document.getElementById('tabelaPets');
+            tbody.innerHTML = '';
+            pets.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${p.id_pet}</td>
+                        <td>${p.nome}</td>
+                        <td>${p.especie}</td>
+                        <td>${p.raca}</td>
+                        <td>${p.idade} anos</td>
+                        <td>${p.nome_tutor}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('formPet').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dados = {
+                nome: document.getElementById('nome').value,
+                especie: document.getElementById('especie').value,
+                raca: document.getElementById('raca').value,
+                idade: document.getElementById('idade').value,
+                id_tutor: document.getElementById('id_tutor').value
+            };
+
+            const res = await fetch('/api/pets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (res.ok) {
+                document.getElementById('formPet').reset();
+                carregarPets();
+            } else {
+                alert('Erro ao cadastrar pet.');
+            }
+        });
+
+        carregarTutoresSelect();
+        carregarPets();
+    </script>
+</body>
+</html>

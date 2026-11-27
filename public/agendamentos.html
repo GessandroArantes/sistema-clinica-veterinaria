@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Agendamentos - Clínica Veterinária</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; }
+        header { background: #2c3e50; color: #fff; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 15px; }
+        .container { max-width: 1150px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #2c3e50; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: #ecf0f1; }
+        input[type="date"] { padding: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; color: #fff; background: #2980b9; font-weight: bold; }
+        button:hover { background: #1f6391; }
+    </style>
+</head>
+<body>
+    <header>
+        <strong>Gerenciamento de Agendamentos</strong>
+        <div>
+            <a href="/principal.html">Voltar ao Início</a>
+            <a href="/logout">Sair</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <h2>Agendamentos (Ordenados por Data)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Data</th>
+                    <th>Hora</th>
+                    <th>Serviço</th>
+                    <th>Dados do Tutor</th>
+                    <th>Dados do Pet</th>
+                    <th>Atualizar Data</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaAgendamentos"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function carregarAgendamentos() {
+            const res = await fetch('/api/agendamentos');
+            if (!res.ok) return window.location.href = '/login.html';
+            const lista = await res.json();
+
+            const tbody = document.getElementById('tabelaAgendamentos');
+            tbody.innerHTML = '';
+            lista.forEach(a => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${a.id_agendamento}</td>
+                        <td>${a.data_agendamento}</td>
+                        <td>${a.hora_agendamento}</td>
+                        <td>${a.servico}</td>
+                        <td>
+                            <strong>Nome:</strong> ${a.nome_tutor}<br>
+                            <strong>Tel:</strong> ${a.telefone_tutor}<br>
+                            <strong>E-mail:</strong> ${a.email_tutor}<br>
+                            <strong>CPF (Hash):</strong> ${a.cpf_tutor.substring(0, 10)}...
+                        </td>
+                        <td>
+                            <strong>Pet:</strong> ${a.nome_pet}<br>
+                            <strong>Espécie/Raça:</strong> ${a.especie} - ${a.raca}<br>
+                            <strong>Idade:</strong> ${a.idade} anos
+                        </td>
+                        <td>
+                            <input type="date" id="data_${a.id_agendamento}" value="${a.data_agendamento}">
+                            <button onclick="atualizarData(${a.id_agendamento})">Salvar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function atualizarData(id) {
+            const novaData = document.getElementById(`data_${id}`).value;
+            if (!novaData) return alert('Selecione uma data válida.');
+
+            const res = await fetch(`/api/agendamentos/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ data_agendamento: novaData })
+            });
+
+            if (res.ok) {
+                alert('Data atualizada com sucesso!');
+                carregarAgendamentos();
+            } else {
+                alert('Erro ao atualizar data.');
+            }
+        }
+
+        carregarAgendamentos();
+    </script>
+</body>
+</html>
